@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TransLide — Live Slide Translation</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <!-- 75% of the screen: side-by-side slides -->
+  <div id="stage">
+    <section class="slide" id="slide-original">
+      <div class="slide-label">Original — <span id="label-source">English</span></div>
+      <div class="slide-content" id="render-original"></div>
+    </section>
+    <section class="slide" id="slide-translated">
+      <div class="slide-label">
+        Translated — <span id="label-target">Spanish</span>
+        <span class="status" id="status"></span>
+      </div>
+      <div class="slide-content" id="render-translated"></div>
+    </section>
+  </div>
+
+  <!-- 25% of the screen: controls -->
+  <div id="controls">
+    <div class="toolbar">
+      <div class="toolbar-group" id="md-toolbar">
+        <button data-md="h1" title="Heading 1">H1</button>
+        <button data-md="h2" title="Heading 2">H2</button>
+        <button data-md="h3" title="Heading 3">H3</button>
+        <button data-md="ul" title="Bullet list">• List</button>
+        <button data-md="ol" title="Numbered list">1. List</button>
+        <button data-md="bold" title="Bold"><b>B</b></button>
+        <button data-md="italic" title="Italic"><i>I</i></button>
+      </div>
+
+      <div class="toolbar-group">
+        <label>Font
+          <input type="range" id="fontsize" min="14" max="48" value="24" />
+          <span id="fontsize-val">24px</span>
+        </label>
+      </div>
+
+      <div class="toolbar-group">
+        <label>From
+          <input type="text" id="source-language" value="English" />
+        </label>
+        <label>To
+          <input type="text" id="target-language" value="Spanish" />
+        </label>
+        <button id="swap" title="Swap languages">⇄</button>
+      </div>
+
+      <div class="toolbar-group">
+        <button id="edit-toggle" title="Switch which language you are editing">Editing: Original ▸ switch to Translated</button>
+        <button id="translate-now" title="Translate now">Translate</button>
+        <span class="model" id="model-name"></span>
+      </div>
+    </div>
+
+    <textarea id="editor" spellcheck="false"
+      placeholder="# Write your slide in Markdown&#10;&#10;- Headers with #, ##, ###&#10;- Bullet lists with -&#10;1. Numbered lists with 1.&#10;&#10;**bold** and *italic* supported."># Welcome
+
+Write your slide here in **Markdown**.
+
+- It renders on the left
+- It translates on the right
+
+1. Type some text
+2. Watch it translate</textarea>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

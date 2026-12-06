@@ -21,3 +21,6 @@ Desktop.ini
 
 # Temporary files from prompt logging workflow
 current_prompt.tmp
+
+# Local-only config holding the OpenRouter API key (offline use)
+config.json

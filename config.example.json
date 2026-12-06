@@ -1,0 +1,15 @@
+{
+  "openrouter": {
+    "api_key": "YOUR_OPENROUTER_API_KEY",
+    "base_url": "https://openrouter.ai/api/v1",
+    "model": "anthropic/claude-sonnet-4.6"
+  },
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8099
+  },
+  "defaults": {
+    "source_language": "English",
+    "target_language": "Spanish"
+  }
+}

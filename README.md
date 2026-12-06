@@ -1,115 +1,113 @@
-# pairAI: AI Pair Programming Boilerplate
+# TransLide
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+TransLide is a small, local-first web app for building **one presentation slide
+and seeing it side-by-side in two languages**, with **near-real-time LLM
+translation** powered by [OpenRouter](https://openrouter.ai/).
 
-A boilerplate for AI-driven coding projects with built-in engineering standards, explainability, and traceability.
+The top of the screen is a **split-screen slide view** — *Original* on the left,
+*Translated* on the right. Below it sits a Markdown editor with a toolbar
+(headings, lists, bold/italic, font size) and source/target language fields.
+Translation is debounced (~0.7 s after you stop typing), so the other side
+updates almost live as you type; a **Translate** button forces an immediate
+refresh.
 
-## Why This Exists
+Editing is **bidirectional**: a toggle switches which language you are editing.
+Type in the original to translate into the target, or switch sides and type in
+the target to translate back into the original.
 
-Working with AI coding assistants across multiple sessions creates a coordination problem: context is lost, decisions go undocumented, and codebases drift from their original design. This boilerplate solves that by providing a structured documentation framework that keeps both human developers and AI assistants aligned — every prompt is logged, every decision is tracked, and every session starts from a shared source of truth.
+## Stack
 
-## Features
+- **Backend:** `server.py` — a dependency-free Python HTTP server (standard
+  library only, **no pip install required**). It serves the static frontend
+  and exposes `POST /api/translate`, which reads `config.json` **server-side**
+  and proxies the request to OpenRouter's Chat Completions API. The API key
+  never reaches the browser.
+- **Frontend:** `index.html` + `static/style.css` + `static/app.js` — vanilla
+  HTML/CSS/JS with a small built-in Markdown renderer (headers, lists,
+  bold/italic). No external libraries, no CDN, works fully offline.
 
-- **AI Session Management** — Stateless workflow via [`INSTRUCTIONS.md`](INSTRUCTIONS.md) so any AI model can orient itself and contribute consistently
-- **Prompt Logging** — Per-user, append-only prompt logs for merge-safe multi-collaborator traceability ([`log_prompt.py`](log_prompt.py))
-- **Documentation Templates** — Ready-to-fill templates for architecture, planning, and progress tracking
-- **Version Control Ready** — Git-configured with LF normalization and a clean project structure
+## Requirements
 
-## Getting Started
+- Python 3.7+ (standard library only — no third-party packages)
+- An [OpenRouter](https://openrouter.ai/) API key
 
-### Prerequisites
+## Setup
 
-- [Git](https://git-scm.com/)
-- [Python 3.6+](https://www.python.org/) — required for the prompt logging script (`log_prompt.py`)
+1. Copy the example config and add your key:
 
-**Verify Python is installed and accessible from your terminal:**
+   ```bash
+   cp config.example.json config.json
+   ```
+
+2. Edit `config.json` and set your OpenRouter API key:
+
+   ```json
+   {
+     "openrouter": {
+       "api_key": "YOUR_OPENROUTER_API_KEY",
+       "base_url": "https://openrouter.ai/api/v1",
+       "model": "anthropic/claude-sonnet-4.6"
+     }
+   }
+   ```
+
+   `config.json` is listed in `.gitignore`, so your live key is never
+   committed to the repository.
+
+## Running
 
 ```bash
-# Unix/macOS
-python3 --version
-
-# Windows (PowerShell or CMD)
-python --version
+python3 server.py
 ```
 
-If `python` is not recognized on Windows, ensure it is added to your `PATH` during installation (check "Add Python to PATH" in the installer), or install via the [Microsoft Store](https://apps.microsoft.com/search?query=python).
+Then open the printed URL — by default <http://127.0.0.1:8099/> — in a browser
+(this serves `index.html` along with the `static/` assets).
 
-### Quick Start
+Press `Ctrl+C` to stop the server.
 
-1. **Clone and detach** from the boilerplate history:
+## Configuration
 
-   ```bash
-   git clone https://github.com/vargaseous/pairAI_boilerplate.git
-   cd pairAI_boilerplate
-   ```
+All settings live in `config.json` (see `config.example.json` for a
+placeholder-filled template):
 
-   To start a fresh project from this template:
-   ```bash
-   # Unix/macOS
-   rm -rf .git
+| Key | Description | Default |
+| --- | --- | --- |
+| `openrouter.api_key` | Your OpenRouter API key (required for translation) | — |
+| `openrouter.base_url` | OpenRouter API base URL | `https://openrouter.ai/api/v1` |
+| `openrouter.model` | Model used for translation (any OpenRouter chat model) | `anthropic/claude-sonnet-4.6` |
+| `server.host` | Bind address for the local server | `127.0.0.1` |
+| `server.port` | Port for the local server | `8099` |
+| `defaults.source_language` | Initial "From" language shown in the UI | `English` |
+| `defaults.target_language` | Initial "To" language shown in the UI | `Spanish` |
 
-   # Windows (PowerShell)
-   Remove-Item -Recurse -Force .git
+`config.json` is re-read on every request, so you can change the model or
+languages without restarting the server.
 
-   # Then initialize your own repo
-   git init
-   ```
+## How it works
 
-2. **Customize** the project:
-   - Edit [`INSTRUCTIONS.md`](INSTRUCTIONS.md) with your project-specific AI guidelines
-   - Fill in the templates under `documentation/` with your project details
-   - Add your source code
+- `server.py` serves `index.html` and the files under `static/`, plus two API
+  endpoints:
+  - `GET /api/config` — returns only non-secret config (model name and default
+    languages) so the UI can render itself.
+  - `POST /api/translate` — accepts `{ "text", "source_language",
+    "target_language" }` and returns `{ "translated" }`, proxying to OpenRouter
+    with a system prompt that instructs the model to preserve the Markdown
+    structure exactly and translate only the human-readable text.
+- The frontend keeps separate Markdown sources for each side. Editing the
+  active side schedules a debounced translation into the other side, so the
+  split-screen view stays in sync in both directions.
 
-3. **Start an AI session** — point your AI assistant to `INSTRUCTIONS.md` as the first step.
+## Notes
 
-## Project Structure
-
-```
-pairAI_boilerplate/
-├── documentation/
-│   ├── AI_NOTES.md           # Cross-session notes and reflections from AI models
-│   ├── ARCHITECTURE.md       # Current system architecture (kept up to date)
-│   ├── DETAILED_SETUP.md     # Step-by-step setup guide (template)
-│   ├── PLAN.md               # Original design intent + milestone-based plan
-│   ├── PROGRESS_TRACKER.md   # Checkbox-based progress tracking
-│   └── prompt_logs/          # Per-user prompt logs (merge-safe)
-│       └── prompts_<user>.md # Auto-generated per collaborator
-├── .gitattributes            # LF normalization
-├── .gitignore                # Ignores temp files, caches, IDE config
-├── INSTRUCTIONS.md           # AI model workflow and rules
-├── LICENSE                   # MIT License
-├── log_prompt.py             # Prompt logging utility (stdin/CLI)
-└── README.md
-```
-
-## How It Works
-
-### For Human Developers
-
-1. Write your project plan in `documentation/PLAN.md`
-2. Track progress in `documentation/PROGRESS_TRACKER.md`
-3. Point AI assistants to `INSTRUCTIONS.md` at the start of each session
-4. Review `documentation/prompt_logs/` and `documentation/AI_NOTES.md` for an audit trail
-
-### For AI Assistants
-
-**Read [`INSTRUCTIONS.md`](INSTRUCTIONS.md) first.** It defines the mandatory workflow: orient, log the prompt, consult the plan, execute, and update progress. All AI sessions must follow this protocol.
-
-## Contributing
-
-Contributions are welcome!
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/your-feature`)
-3. Commit your changes (`git commit -m 'Add your feature'`)
-4. Push to the branch (`git push origin feature/your-feature`)
-5. Open a Pull Request
+- Intended for **local / offline use**: the server binds to `127.0.0.1` by
+  default and the frontend loads no external resources.
+- Keep your `config.json` (with the live API key) local — it is git-ignored and
+  must never be committed or shared.
 
 ## License
 
-MIT — see [LICENSE](LICENSE) for details.
+[MIT](LICENSE) — Copyright (c) 2026 Joshua Vargas.
 
-## Acknowledgments
+---
 
-- Maintained by [Joshua Vargas](https://joshuavargas.io) ([vargaseous](https://github.com/vargaseous))
-- Developed and tested with Gemini, Claude, and Devstral AI systems
+TransLide was first developed by Joshua Vargas during the World Cities Summit 2026 Young Leaders Summit.
